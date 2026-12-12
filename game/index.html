@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrono Maze — steal back your seconds</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <header id="masthead">
+    <div id="brand">
+      <div id="logo" aria-hidden="true"><span></span></div>
+      <div>
+        <h1>CHRONO&nbsp;MAZE</h1>
+        <p>Three relic keys. One time gate. A sentinel that hates you.</p>
+      </div>
+    </div>
+    <div id="hud" role="status" aria-label="Run status">
+      <div class="stat"><label>LEVEL</label><strong id="hud-level">1 / 3</strong></div>
+      <div class="stat" id="stat-time"><label>TIME LEFT</label><strong id="hud-time">1:30</strong></div>
+      <div class="stat"><label>RELIC KEYS</label><strong id="hud-keys">◇ ◇ ◇</strong></div>
+      <div class="stat"><label>STEPS</label><strong id="hud-steps">0</strong></div>
+      <div class="stat"><label>SCORE</label><strong id="hud-score">0</strong></div>
+    </div>
+  </header>
+
+  <section id="playfield">
+    <div id="board-wrap">
+      <canvas id="board" width="720" height="720" aria-label="The maze"></canvas>
+      <div id="banner" hidden>
+        <h2 id="banner-title">CHRONO MAZE</h2>
+        <p id="banner-text"></p>
+        <button id="banner-button" type="button">Enter the maze</button>
+        <p id="banner-sub"></p>
+      </div>
+      <div id="toast" hidden></div>
+    </div>
+
+    <aside id="side">
+      <section class="panel" id="map-panel">
+        <h3>MEMORY MAP <span id="map-pct">0% charted</span></h3>
+        <canvas id="minimap" width="240" height="240" aria-label="Map of the explored maze"></canvas>
+        <p class="hint">The map only remembers where your light has been.</p>
+      </section>
+
+      <section class="panel" id="chrono-panel">
+        <h3>CHRONO CHARGE</h3>
+        <div id="charge-track"><div id="charge-fill"></div></div>
+        <p class="hint">Hold <kbd>Shift</kbd> to sprint. Sprinting burns charge; time shards refill it and add seconds.</p>
+      </section>
+
+      <section class="panel" id="legend-panel">
+        <h3>LEGEND</h3>
+        <ul id="legend">
+          <li><i class="dot player"></i> You, the thief of seconds</li>
+          <li><i class="dot key"></i> Relic key — collect all 3</li>
+          <li><i class="dot gate"></i> Time gate — opens with 3 keys</li>
+          <li><i class="dot sentinel"></i> Sentinel — a catch costs 8 seconds</li>
+          <li><i class="dot shard"></i> Time shard — +4s and charge</li>
+        </ul>
+      </section>
+
+      <section class="panel" id="controls-panel">
+        <h3>CONTROLS</h3>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to move.<br>
+        Click any corridor and you will pathfind there.<br>
+        <kbd>Shift</kbd> sprint · <kbd>P</kbd> pause · <kbd>R</kbd> restart level · <kbd>M</kbd> mute</p>
+        <div id="buttons">
+          <button id="btn-pause" type="button">Pause</button>
+          <button id="btn-restart" type="button">Restart level</button>
+          <button id="btn-sound" type="button">Sound: on</button>
+        </div>
+      </section>
+    </aside>
+  </section>
+
+  <footer id="foot">
+    <span id="objective">Objective: recover the 3 relic keys, then escape through the time gate before the clock dies.</span>
+    <span id="best"></span>
+  </footer>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
