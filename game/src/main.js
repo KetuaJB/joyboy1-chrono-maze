@@ -549,7 +549,13 @@ function poseForScreenshot(shot) {
   hideBanner();
   const target = shot === "gate" || shot === "victory" ? game.gate : game.keys[0];
   const route = findPath(game.maze, game.start.x, game.start.y, target.x, target.y) || [];
-  const walk = shot === "play" ? Math.floor(route.length * 0.55) : route.length;
+  // Stop a couple of cells short of the gate: standing on it would end
+  // the level, and the pose should show the open gate about to be used.
+  const walk = shot === "play"
+    ? Math.floor(route.length * 0.55)
+    : Math.max(0, route.length - 2);
+  // A posed screenshot must not be interrupted by a sentinel catch.
+  game.invulnerableUntil = performance.now() + 120000;
   let cell = { ...game.start };
   for (let i = 0; i < walk; i++) {
     cell = route[i];
@@ -560,16 +566,19 @@ function poseForScreenshot(shot) {
   game.player = { ...cell };
   game.steps += walk;
   if (shot === "play") {
-    game.keysHeld = Math.max(game.keysHeld, 1);
+    game.keysHeld = 1;
     game.keys[0].taken = true;
+    game.keys[1].taken = false;
+    game.keys[2].taken = false;
     game.timeLeft = LEVELS[level].seconds * 0.62;
     game.charge = 0.68;
     // Park a sentinel a few cells away, hunting, for the drama.
-    const near = route[Math.min(route.length - 1, walk + 4)] || cell;
+    const near = route[Math.min(route.length - 1, walk + 5)] || cell;
     if (game.sentinels[0]) {
       game.sentinels[0].x = near.x;
       game.sentinels[0].y = near.y;
       game.sentinels[0].hunting = true;
+      game.sentinels[0].speed = 0; // posed, mid-hunt, for the screenshot
     }
     showToast("Relic key 1 of 3 recovered. The sentinel has your scent…", 60000);
   }
