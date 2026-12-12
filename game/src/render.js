@@ -226,7 +226,10 @@ function drawPlayer(ctx, game, cell, pad, now) {
   const cx = pad + (p.x + 0.5) * cell;
   const cy = pad + (p.y + 0.5) * cell;
   const r = cell * 0.31;
-  const blink = game.invulnerableUntil > now && Math.floor(now / 110) % 2 === 0;
+  // Blink only during the brief post-catch grace period, not while a
+  // screenshot pose holds a long invulnerability window.
+  const blink = game.invulnerableUntil > now &&
+    game.invulnerableUntil - now < 2000 && Math.floor(now / 110) % 2 === 0;
   ctx.save();
   ctx.translate(cx, cy);
   if (blink) ctx.globalAlpha = 0.35;
