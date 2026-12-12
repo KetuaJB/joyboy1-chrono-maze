@@ -3,14 +3,23 @@
 // shadow, and the relic keys, time gate and sentinel read at a glance.
 // The memory map beside it only fills in where your light has been.
 
+// One colour story per depth: brass, pendulum teal, gearworks amber,
+// mirror violet, heart-of-the-clock crimson.
+const THEMES = [
+  { seen: "#3d3785", seenAlt: "#443d92", unseen: "#211d4d", unseenAlt: "#262158", edge: "#9a86ff", edgeDim: "#554c9e", bg0: "#24205c", bg1: "#100e2c" },
+  { seen: "#14505a", seenAlt: "#185a64", unseen: "#0d2f3a", unseenAlt: "#103642", edge: "#3fd8c8", edgeDim: "#256a72", bg0: "#123c48", bg1: "#081e28" },
+  { seen: "#5a3d1e", seenAlt: "#654626", unseen: "#38250f", unseenAlt: "#402c14", edge: "#ffb84e", edgeDim: "#8a5f24", bg0: "#4a3016", bg1: "#1e1206" },
+  { seen: "#4a2a6e", seenAlt: "#53327a", unseen: "#2c1846", unseenAlt: "#331e52", edge: "#c792ff", edgeDim: "#6e4a9e", bg0: "#381f5c", bg1: "#170b2c" },
+  { seen: "#5e2438", seenAlt: "#682a40", unseen: "#3a1422", unseenAlt: "#421a2a", edge: "#ff7d9c", edgeDim: "#8c3a54", bg0: "#4c1a2e", bg1: "#200812" },
+];
 const PALETTE = {
-  floorSeen: "#2b2760",
-  floorSeenAlt: "#2f2a68",
-  floorUnseen: "#171433",
-  floorUnseenAlt: "#1a1740",
+  floorSeen: "#3d3785",
+  floorSeenAlt: "#443d92",
+  floorUnseen: "#211d4d",
+  floorUnseenAlt: "#262158",
   wall: "#0d0b26",
-  wallEdge: "#6d5bd0",
-  wallEdgeDim: "#3a3370",
+  wallEdge: "#9a86ff",
+  wallEdgeDim: "#554c9e",
   gold: "#f2c14e",
   teal: "#37e0c8",
   rose: "#ff5d73",
@@ -30,12 +39,13 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawFloors(ctx, game, cell, pad) {
   const { maze, explored } = game;
+  const theme = THEMES[game.theme || 0];
   for (const c of maze.cells) {
     const seen = explored.has(c.y * maze.cols + c.x);
     const alt = (c.x + c.y) % 2 === 0;
     ctx.fillStyle = seen
-      ? (alt ? PALETTE.floorSeen : PALETTE.floorSeenAlt)
-      : (alt ? PALETTE.floorUnseen : PALETTE.floorUnseenAlt);
+      ? (alt ? theme.seen : theme.seenAlt)
+      : (alt ? theme.unseen : theme.unseenAlt);
     ctx.fillRect(pad + c.x * cell, pad + c.y * cell, cell + 0.5, cell + 0.5);
   }
   // Faint clock-ring inlay under the start and the gate.
@@ -79,13 +89,13 @@ function drawWalls(ctx, game, cell, pad) {
       const [ax, ay, bx, by] = segments[w];
       // Thick dark stone, then a lit top edge so corridors read instantly.
       ctx.strokeStyle = PALETTE.wall;
-      ctx.lineWidth = Math.max(5, cell * 0.2);
+      ctx.lineWidth = Math.max(6, cell * 0.24);
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
       ctx.stroke();
-      ctx.strokeStyle = seen ? PALETTE.wallEdge : PALETTE.wallEdgeDim;
-      ctx.lineWidth = Math.max(1.6, cell * 0.055);
+      ctx.strokeStyle = seen ? THEMES[game.theme || 0].edge : THEMES[game.theme || 0].edgeDim;
+      ctx.lineWidth = Math.max(2.2, cell * 0.085);
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
@@ -132,7 +142,7 @@ function drawShard(ctx, x, y, cell, now) {
 
 function drawKey(ctx, x, y, cell, now) {
   const bob = Math.sin(now / 420 + x) * cell * 0.06;
-  const s = cell * 0.3;
+  const s = cell * 0.38;
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.shadowColor = PALETTE.gold;
@@ -163,7 +173,7 @@ function drawGate(ctx, game, cell, pad, now) {
   const cx = pad + (gate.x + 0.5) * cell;
   const cy = pad + (gate.y + 0.5) * cell;
   const open = keysHeld >= 3;
-  const r = cell * 0.42;
+  const r = cell * 0.48;
   ctx.save();
   ctx.translate(cx, cy);
   // Swirling portal disc.
@@ -225,7 +235,7 @@ function drawPlayer(ctx, game, cell, pad, now) {
   const p = game.player;
   const cx = pad + (p.x + 0.5) * cell;
   const cy = pad + (p.y + 0.5) * cell;
-  const r = cell * 0.31;
+  const r = cell * 0.38;
   // Blink only during the brief post-catch grace period, not while a
   // screenshot pose holds a long invulnerability window.
   const blink = game.invulnerableUntil > now &&
@@ -292,7 +302,7 @@ function drawPlayer(ctx, game, cell, pad, now) {
 function drawSentinel(ctx, sentinel, cell, pad, now) {
   const cx = pad + (sentinel.x + 0.5) * cell;
   const cy = pad + (sentinel.y + 0.5) * cell;
-  const r = cell * 0.33;
+  const r = cell * 0.4;
   ctx.save();
   ctx.translate(cx, cy);
   // Danger aura, stronger while it hunts.
@@ -345,6 +355,78 @@ function drawSentinel(ctx, sentinel, cell, pad, now) {
   ctx.restore();
 }
 
+function drawMine(ctx, x, y, cell, now) {
+  const pulse = 0.5 + Math.sin(now / 220 + x) * 0.5;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = `rgba(255,93,115,${0.45 + pulse * 0.5})`;
+  ctx.lineWidth = Math.max(1.8, cell * 0.05);
+  ctx.beginPath(); ctx.arc(0, 0, cell * (0.3 + pulse * 0.08), 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#2b0a18";
+  ctx.shadowColor = PALETTE.rose; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.arc(0, 0, cell * 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = pulse > 0.5 ? "#fff" : PALETTE.rose;
+  ctx.beginPath(); ctx.arc(0, 0, cell * 0.07, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawPortal(ctx, x, y, cell, now) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = "#c792ff"; ctx.shadowBlur = 16;
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = ["#c792ff", "#37e0c8", "#e6ccff"][i];
+    ctx.lineWidth = Math.max(1.8, cell * 0.055);
+    const a = now / (700 + i * 260) * (i % 2 ? -1 : 1);
+    ctx.beginPath();
+    ctx.arc(0, 0, cell * (0.42 - i * 0.11), a, a + Math.PI * 1.35);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTrail(ctx, game, cell, pad) {
+  ctx.save();
+  game.trail.forEach((t, i) => {
+    ctx.globalAlpha = 0.05 + (i / Math.max(1, game.trail.length)) * 0.3;
+    ctx.fillStyle = PALETTE.gold;
+    ctx.beginPath();
+    ctx.arc(pad + (t.x + 0.5) * cell, pad + (t.y + 0.5) * cell, Math.max(1.6, cell * 0.06), 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+// Golden arrow at the player's shoulder pointing at the current objective:
+// nearest remaining key, or the open gate. Always readable in a screenshot.
+function drawObjectiveArrow(ctx, game, cell, pad, now) {
+  if (game.mode !== "playing") return;
+  const target = game.keysHeld >= 3
+    ? game.gate
+    : game.keys.filter((k) => !k.taken)
+        .sort((a, b) => (Math.abs(a.x - game.player.x) + Math.abs(a.y - game.player.y)) -
+                        (Math.abs(b.x - game.player.x) + Math.abs(b.y - game.player.y)))[0];
+  if (!target) return;
+  const px = pad + (game.player.x + 0.5) * cell;
+  const py = pad + (game.player.y + 0.5) * cell;
+  const angle = Math.atan2(target.y - game.player.y, target.x - game.player.x);
+  const bob = Math.sin(now / 200) * cell * 0.05;
+  const ax = px + Math.cos(angle) * cell * 0.85;
+  const ay = py + Math.sin(angle) * cell * 0.85 + bob;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(angle);
+  ctx.shadowColor = PALETTE.gold; ctx.shadowBlur = 12;
+  ctx.fillStyle = PALETTE.gold;
+  ctx.beginPath();
+  ctx.moveTo(cell * 0.22, 0);
+  ctx.lineTo(-cell * 0.14, -cell * 0.15);
+  ctx.lineTo(-cell * 0.14, cell * 0.15);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 function drawPathHint(ctx, game, cell, pad) {
   if (!game.path || game.path.length === 0) return;
   ctx.save();
@@ -379,12 +461,19 @@ export function drawBoard(ctx, game, now) {
   const cell = (size - pad * 2) / Math.max(maze.cols, maze.rows);
   ctx.clearRect(0, 0, size, size);
   const bg = ctx.createRadialGradient(size / 2, size / 2, size * 0.1, size / 2, size / 2, size * 0.75);
-  bg.addColorStop(0, "#1d1a45");
-  bg.addColorStop(1, "#100e2c");
+  bg.addColorStop(0, THEMES[game.theme || 0].bg0);
+  bg.addColorStop(1, THEMES[game.theme || 0].bg1);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
   drawFloors(ctx, game, cell, pad);
+  drawTrail(ctx, game, cell, pad);
   drawPathHint(ctx, game, cell, pad);
+  for (const mine of game.mines || []) {
+    if (!mine.spent) drawMine(ctx, pad + (mine.x + 0.5) * cell, pad + (mine.y + 0.5) * cell, cell, now);
+  }
+  for (const portal of game.portals || []) {
+    drawPortal(ctx, pad + (portal.x + 0.5) * cell, pad + (portal.y + 0.5) * cell, cell, now);
+  }
   for (const shard of game.shards) {
     if (!shard.taken) {
       drawShard(ctx, pad + (shard.x + 0.5) * cell, pad + (shard.y + 0.5) * cell, cell, now);
@@ -399,6 +488,15 @@ export function drawBoard(ctx, game, now) {
   drawWalls(ctx, game, cell, pad);
   for (const sentinel of game.sentinels) drawSentinel(ctx, sentinel, cell, pad, now);
   drawPlayer(ctx, game, cell, pad, now);
+  drawObjectiveArrow(ctx, game, cell, pad, now);
+  // Danger frame while any sentinel hunts.
+  if (game.sentinels.some((x) => x.hunting) && game.mode === "playing") {
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,93,115,${0.55 + Math.sin(now / 160) * 0.3})`;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(4, 4, size - 8, size - 8);
+    ctx.restore();
+  }
   drawParticles(ctx, game, cell, pad);
   // Soft vignette so the lantern light feels real.
   const vig = ctx.createRadialGradient(size / 2, size / 2, size * 0.42, size / 2, size / 2, size * 0.78);
@@ -427,9 +525,9 @@ export function drawMinimap(ctx, game, now) {
       ctx.fillRect(x0, y0, cell, cell);
       continue;
     }
-    ctx.fillStyle = "#35307a";
+    ctx.fillStyle = THEMES[game.theme || 0].seen;
     ctx.fillRect(x0, y0, cell, cell);
-    ctx.strokeStyle = "#8f83e8";
+    ctx.strokeStyle = THEMES[game.theme || 0].edge;
     ctx.lineWidth = Math.max(1, cell * 0.14);
     ctx.lineCap = "round";
     const edges = [
