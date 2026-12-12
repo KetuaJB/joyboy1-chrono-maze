@@ -1,6 +1,6 @@
 // Chrono Maze — game state, input and the run loop.
 // You are a thief of seconds inside a clockwork labyrinth. Each of the
-// three levels hides 3 relic keys; only with all three does the time
+// five levels hide 3 relic keys each; only with all three does the time
 // gate open. A sentinel patrols the corridors and hunts when you come
 // close — a catch steals 8 seconds and throws you back to the start.
 // Time shards buy seconds back. Sprinting is fast but burns chrono
@@ -14,9 +14,11 @@ import { drawBoard, drawMinimap } from "./render.js";
 import { SoundKit } from "./audio.js";
 
 const LEVELS = [
-  { name: "The Brass Halls", cols: 15, rows: 15, seconds: 95, sentinels: 1, sentinelSpeed: 2.05, loopChance: 0.1, shards: 5 },
-  { name: "The Pendulum Deep", cols: 19, rows: 19, seconds: 125, sentinels: 1, sentinelSpeed: 2.45, loopChance: 0.085, shards: 6 },
-  { name: "The Heart of the Clock", cols: 23, rows: 23, seconds: 155, sentinels: 2, sentinelSpeed: 2.7, loopChance: 0.07, shards: 7 },
+  { name: "The Brass Halls", cols: 15, rows: 15, seconds: 95, sentinels: 1, sentinelSpeed: 2.05, loopChance: 0.12, shards: 5, mines: 0, portals: false, theme: 0 },
+  { name: "The Pendulum Deep", cols: 17, rows: 17, seconds: 115, sentinels: 1, sentinelSpeed: 2.35, loopChance: 0.1, shards: 6, mines: 4, portals: false, theme: 1 },
+  { name: "The Gearworks", cols: 19, rows: 19, seconds: 130, sentinels: 1, sentinelSpeed: 2.55, loopChance: 0.09, shards: 6, mines: 7, portals: true, theme: 2 },
+  { name: "The Mirror Vault", cols: 21, rows: 21, seconds: 145, sentinels: 2, sentinelSpeed: 2.6, loopChance: 0.08, shards: 7, mines: 8, portals: true, theme: 3 },
+  { name: "The Heart of the Clock", cols: 23, rows: 23, seconds: 160, sentinels: 2, sentinelSpeed: 2.85, loopChance: 0.07, shards: 8, mines: 10, portals: true, theme: 4 },
 ];
 const PLAYER_SPEED = 5.4; // cells per second
 const SPRINT_MULTIPLIER = 1.65;
@@ -29,6 +31,7 @@ for (const id of [
   "hud-score", "stat-time", "banner", "banner-title", "banner-text",
   "banner-button", "banner-sub", "toast", "map-pct", "charge-fill",
   "objective", "best", "btn-pause", "btn-restart", "btn-sound",
+  "quest-title", "quest-keys", "quest-gate", "quest-danger",
 ]) {
   els[id] = document.getElementById(id);
 }
@@ -47,6 +50,11 @@ const game = {
   gate: { x: 0, y: 0 },
   keys: [],
   shards: [],
+  mines: [],
+  portals: [],
+  trail: [],
+  theme: 0,
+  portalCooldownUntil: 0,
   sentinels: [],
   player: { x: 0, y: 0 },
   facing: { dx: 1, dy: 0 },
@@ -121,6 +129,23 @@ function buildLevel(index) {
   const shardSpots = pickLandmarks(game.maze, game.start, spec.shards, rng,
     [...game.keys, game.gate]);
   game.shards = shardSpots.map((p) => ({ ...p, taken: false }));
+  game.theme = spec.theme;
+  game.trail = [];
+  game.portalCooldownUntil = 0;
+  const mineSpots = spec.mines
+    ? pickLandmarks(game.maze, game.start, spec.mines, rng,
+        [...game.keys, game.gate, ...game.shards])
+    : [];
+  game.mines = mineSpots.map((p) => ({ ...p, spent: false }));
+  if (spec.portals) {
+    const spots = pickLandmarks(game.maze, game.start, 2, rng,
+      [...game.keys, game.gate, ...game.shards, ...game.mines]);
+    game.portals = spots.length === 2
+      ? [{ ...spots[0], pair: 1 }, { ...spots[1], pair: 0 }]
+      : [];
+  } else {
+    game.portals = [];
+  }
   const sentinelSpots = pickLandmarks(game.maze, game.start, spec.sentinels, rng,
     [...game.keys, game.gate]);
   game.sentinels = sentinelSpots.map((p, i) => ({
@@ -147,6 +172,7 @@ function buildLevel(index) {
   els.objective.textContent =
     `Level ${index + 1} — ${spec.name}: recover the 3 relic keys, then escape ` +
     `through the time gate before the clock dies.`;
+  els["quest-title"].textContent = `QUEST — ${spec.name.toUpperCase()}`;
 }
 
 function showBanner(title, text, button, sub) {
@@ -188,7 +214,19 @@ function endLevel() {
   if (game.levelIndex >= LEVELS.length - 1) {
     game.mode = "victory";
     sound.victory();
-    const best = Number(localStorage.getItem("chrono-maze-best") || 0);
+    els["quest-keys"].textContent =
+    `${game.keysHeld >= 3 ? "◆" : "◇"} Recover the 3 relic keys (${game.keysHeld}/3)`;
+  els["quest-keys"].classList.toggle("done", game.keysHeld >= 3);
+  els["quest-gate"].textContent = game.keysHeld >= 3
+    ? "◆ Time gate OPEN — escape now!"
+    : "◇ Escape through the time gate";
+  els["quest-gate"].classList.toggle("done", game.keysHeld >= 3);
+  const hunting = game.sentinels.some((x) => x.hunting);
+  els["quest-danger"].textContent = hunting
+    ? "⚠ Sentinel: HUNTING YOU — sprint or break line of sight!"
+    : `◇ Sentinel${game.sentinels.length > 1 ? "s" : ""}: patrolling`;
+  els["quest-danger"].classList.toggle("hot", hunting);
+  const best = Number(localStorage.getItem("chrono-maze-best") || 0);
     if (game.score > best) localStorage.setItem("chrono-maze-best", String(game.score));
     showBanner(
       "TIME, STOLEN BACK",
@@ -287,6 +325,8 @@ function stepPlayer(dt, now) {
     game.player.y = mover.from.y + (mover.to.y - mover.from.y) * mover.t;
     if (mover.t >= 1) {
       game.steps += 1;
+      game.trail.push({ x: mover.to.x, y: mover.to.y });
+      if (game.trail.length > 90) game.trail.shift();
       sound.step();
       chartAround(mover.to.x, mover.to.y, 2);
       mover.from = null;
@@ -323,6 +363,34 @@ function onEnterCell(cell, now) {
       burst(cell.x, cell.y, "#8be9ff", 14);
       sound.shard();
       showToast(`Time shard: +${SHARD_SECONDS} seconds.`, 1600);
+    }
+  }
+  for (const mine of game.mines) {
+    if (!mine.spent && mine.x === cell.x && mine.y === cell.y) {
+      mine.spent = true;
+      game.timeLeft -= 3;
+      game.charge = Math.max(0, game.charge - 0.35);
+      game.score = Math.max(0, game.score - 40);
+      burst(cell.x, cell.y, "#ff5d73", 30);
+      sound.caught();
+      showToast("Chrono mine! −3 seconds.", 2000);
+      if (game.timeLeft <= 0) { gameOver(); return; }
+    }
+  }
+  if (now >= game.portalCooldownUntil) {
+    for (const portal of game.portals) {
+      if (portal.x === cell.x && portal.y === cell.y) {
+        const other = game.portals[portal.pair];
+        game.player = { x: other.x, y: other.y };
+        mover.from = null; mover.to = null; mover.t = 0;
+        game.path = [];
+        game.portalCooldownUntil = now + 2500;
+        chartAround(other.x, other.y, 2);
+        burst(other.x, other.y, "#c792ff", 26);
+        sound.gateOpen();
+        showToast("Mirror portal — the labyrinth folds.", 2000);
+        return;
+      }
     }
   }
   if (cell.x === game.gate.x && cell.y === game.gate.y) {
@@ -425,6 +493,18 @@ function refreshHud() {
   const total = game.maze.cols * game.maze.rows;
   els["map-pct"].textContent = `${Math.round((game.explored.size / total) * 100)}% charted`;
   els["charge-fill"].style.width = `${Math.round(game.charge * 100)}%`;
+  els["quest-keys"].textContent =
+    `${game.keysHeld >= 3 ? "◆" : "◇"} Recover the 3 relic keys (${game.keysHeld}/3)`;
+  els["quest-keys"].classList.toggle("done", game.keysHeld >= 3);
+  els["quest-gate"].textContent = game.keysHeld >= 3
+    ? "◆ Time gate OPEN — escape now!"
+    : "◇ Escape through the time gate";
+  els["quest-gate"].classList.toggle("done", game.keysHeld >= 3);
+  const hunting = game.sentinels.some((x) => x.hunting);
+  els["quest-danger"].textContent = hunting
+    ? "⚠ Sentinel: HUNTING YOU — sprint or break line of sight!"
+    : `◇ Sentinel${game.sentinels.length > 1 ? "s" : ""}: patrolling`;
+  els["quest-danger"].classList.toggle("hot", hunting);
   const best = Number(localStorage.getItem("chrono-maze-best") || 0);
   els.best.textContent = best > 0 ? `Best score: ${best}` : "";
 }
@@ -532,12 +612,15 @@ function poseForScreenshot(shot) {
   buildLevel(level);
   if (shot === "title") {
     game.mode = "title";
+    const route = findPath(game.maze, game.start.x, game.start.y, game.keys[0].x, game.keys[0].y) || [];
+    for (const c of route) chartAround(c.x, c.y, 2);
+    game.player = route[Math.floor(route.length / 2)] || game.start;
     showBanner(
       "CHRONO MAZE",
-      "A clockwork labyrinth, three relic keys, one time gate —\n" +
-      "and a sentinel that steals your seconds.\n" +
-      "Chart the memory map, spend your sprint wisely,\n" +
-      "and escape all three levels before the clock dies.",
+      "Five clockwork depths, three relic keys each, one time gate —\n" +
+      "chrono mines, mirror portals, and a sentinel\n" +
+      "that steals your seconds. Chart the memory map,\n" +
+      "and escape all five levels before the clock dies.",
       "Enter the maze",
       "WASD / arrows or click to pathfind · Shift sprints · P pauses",
     );
@@ -566,10 +649,12 @@ function poseForScreenshot(shot) {
   game.player = { ...cell };
   game.steps += walk;
   if (shot === "play") {
-    game.keysHeld = 1;
+    game.keysHeld = 2;
     game.keys[0].taken = true;
-    game.keys[1].taken = false;
+    game.keys[1].taken = true;
     game.keys[2].taken = false;
+    game.trail = route.slice(Math.max(0, walk - 40), walk);
+    game.path = findPath(game.maze, cell.x, cell.y, game.keys[2].x, game.keys[2].y) || [];
     game.timeLeft = LEVELS[level].seconds * 0.62;
     game.charge = 0.68;
     // Park a sentinel a few cells away, hunting, for the drama.
@@ -580,7 +665,7 @@ function poseForScreenshot(shot) {
       game.sentinels[0].hunting = true;
       game.sentinels[0].speed = 0; // posed, mid-hunt, for the screenshot
     }
-    showToast("Relic key 1 of 3 recovered. The sentinel has your scent…", 60000);
+    showToast("Relic key 2 of 3 recovered. The sentinel has your scent…", 60000);
   }
   if (shot === "gate") {
     game.keysHeld = 3;
@@ -590,6 +675,9 @@ function poseForScreenshot(shot) {
     }
     game.timeLeft = 41;
     game.score += 450;
+    for (const sentinel of game.sentinels) {
+      sentinel.x = 0; sentinel.y = 0; sentinel.speed = 0; sentinel.hunting = false;
+    }
     showToast("All 3 relic keys! The time gate is open — run!", 60000);
   }
   if (shot === "victory") {
@@ -620,7 +708,7 @@ if (shot) {
     "A clockwork labyrinth, three relic keys, one time gate —\n" +
     "and a sentinel that steals your seconds.\n" +
     "Chart the memory map, spend your sprint wisely,\n" +
-    "and escape all three levels before the clock dies.",
+    "and escape all five levels before the clock dies.",
     "Enter the maze",
     "WASD / arrows or click to pathfind · Shift sprints · P pauses",
   );
