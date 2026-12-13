@@ -666,6 +666,8 @@ function poseForScreenshot(shot) {
       game.sentinels[0].speed = 0; // posed, mid-hunt, for the screenshot
     }
     showToast("Relic key 2 of 3 recovered. The sentinel has your scent…", 60000);
+    els["quest-danger"].textContent = "⚠ Sentinel: HUNTING YOU — sprint or break line of sight!";
+    els["quest-danger"].classList.add("hot");
   }
   if (shot === "gate") {
     game.keysHeld = 3;
