@@ -6,25 +6,15 @@
 // One colour story per depth: brass, pendulum teal, gearworks amber,
 // mirror violet, heart-of-the-clock crimson.
 const THEMES = [
-  { seen: "#3d3785", seenAlt: "#443d92", unseen: "#211d4d", unseenAlt: "#262158", edge: "#9a86ff", edgeDim: "#554c9e", bg0: "#24205c", bg1: "#100e2c" },
-  { seen: "#14505a", seenAlt: "#185a64", unseen: "#0d2f3a", unseenAlt: "#103642", edge: "#3fd8c8", edgeDim: "#256a72", bg0: "#123c48", bg1: "#081e28" },
-  { seen: "#5a3d1e", seenAlt: "#654626", unseen: "#38250f", unseenAlt: "#402c14", edge: "#ffb84e", edgeDim: "#8a5f24", bg0: "#4a3016", bg1: "#1e1206" },
-  { seen: "#4a2a6e", seenAlt: "#53327a", unseen: "#2c1846", unseenAlt: "#331e52", edge: "#c792ff", edgeDim: "#6e4a9e", bg0: "#381f5c", bg1: "#170b2c" },
-  { seen: "#5e2438", seenAlt: "#682a40", unseen: "#3a1422", unseenAlt: "#421a2a", edge: "#ff7d9c", edgeDim: "#8c3a54", bg0: "#4c1a2e", bg1: "#200812" },
+  { seen: "#7a6fe0", seenAlt: "#877cf0", unseen: "#4a4196", unseenAlt: "#534aa6", edge: "#ffe9a8", edgeDim: "#b7a8ff", bg0: "#4a4196", bg1: "#241d5c" },
+  { seen: "#2b9db0", seenAlt: "#35aec2", unseen: "#1c6a7a", unseenAlt: "#227888", edge: "#b8fff2", edgeDim: "#6fd8c8", bg0: "#227888", bg1: "#0f3d4a" },
+  { seen: "#c98a3d", seenAlt: "#d99a4d", unseen: "#8a5a24", unseenAlt: "#99662c", edge: "#fff0c0", edgeDim: "#ffcf7d", bg0: "#99662c", bg1: "#4a2c0e" },
+  { seen: "#9a63d8", seenAlt: "#aa74e8", unseen: "#653d9e", unseenAlt: "#7148ad", edge: "#f0dcff", edgeDim: "#d0a8ff", bg0: "#7148ad", bg1: "#341a5c" },
+  { seen: "#c24d6e", seenAlt: "#d25d7e", unseen: "#84334e", unseenAlt: "#913d5a", edge: "#ffe0ea", edgeDim: "#ff9db8", bg0: "#913d5a", bg1: "#471a2c" },
 ];
 const PALETTE = {
-  floorSeen: "#3d3785",
-  floorSeenAlt: "#443d92",
-  floorUnseen: "#211d4d",
-  floorUnseenAlt: "#262158",
-  wall: "#0d0b26",
-  wallEdge: "#9a86ff",
-  wallEdgeDim: "#554c9e",
-  gold: "#f2c14e",
-  teal: "#37e0c8",
-  rose: "#ff5d73",
-  shard: "#8be9ff",
-  ink: "#e8e4d8",
+  wall: "#1c1844", gold: "#ffd23e", teal: "#2ee6c8", rose: "#ff4d6d",
+  shard: "#aee9ff", ink: "#ffffff",
 };
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -116,7 +106,7 @@ function drawWalls(ctx, game, cell, pad) {
 
 function drawShard(ctx, x, y, cell, now) {
   const bob = Math.sin(now / 380 + x * 1.7 + y) * cell * 0.05;
-  const s = cell * 0.17;
+  const s = cell * 0.24;
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.shadowColor = PALETTE.shard;
@@ -142,7 +132,7 @@ function drawShard(ctx, x, y, cell, now) {
 
 function drawKey(ctx, x, y, cell, now) {
   const bob = Math.sin(now / 420 + x) * cell * 0.06;
-  const s = cell * 0.38;
+  const s = cell * 0.5;
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.shadowColor = PALETTE.gold;
@@ -173,7 +163,7 @@ function drawGate(ctx, game, cell, pad, now) {
   const cx = pad + (gate.x + 0.5) * cell;
   const cy = pad + (gate.y + 0.5) * cell;
   const open = keysHeld >= 3;
-  const r = cell * 0.48;
+  const r = cell * 0.56;
   ctx.save();
   ctx.translate(cx, cy);
   // Swirling portal disc.
@@ -235,7 +225,7 @@ function drawPlayer(ctx, game, cell, pad, now) {
   const p = game.player;
   const cx = pad + (p.x + 0.5) * cell;
   const cy = pad + (p.y + 0.5) * cell;
-  const r = cell * 0.38;
+  const r = cell * 0.48;
   // Blink only during the brief post-catch grace period, not while a
   // screenshot pose holds a long invulnerability window.
   const blink = game.invulnerableUntil > now &&
@@ -296,13 +286,17 @@ function drawPlayer(ctx, game, cell, pad, now) {
     r * 1.25,
   );
   ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 ${Math.max(11, cell * 0.34)}px "Avenir Next", system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.fillText("YOU", 0, -r * 1.35);
   ctx.restore();
 }
 
 function drawSentinel(ctx, sentinel, cell, pad, now) {
   const cx = pad + (sentinel.x + 0.5) * cell;
   const cy = pad + (sentinel.y + 0.5) * cell;
-  const r = cell * 0.4;
+  const r = cell * 0.5;
   ctx.save();
   ctx.translate(cx, cy);
   // Danger aura, stronger while it hunts.
@@ -350,7 +344,7 @@ function drawSentinel(ctx, sentinel, cell, pad, now) {
     ctx.fillStyle = "#fff";
     ctx.font = `800 ${Math.max(11, cell * 0.4)}px "Avenir Next", system-ui, sans-serif`;
     ctx.textAlign = "center";
-    ctx.fillText("!", 0, -r * 1.75);
+    ctx.fillText("SENTINEL!", 0, -r * 1.75);
   }
   ctx.restore();
 }
@@ -501,7 +495,7 @@ export function drawBoard(ctx, game, now) {
   // Soft vignette so the lantern light feels real.
   const vig = ctx.createRadialGradient(size / 2, size / 2, size * 0.42, size / 2, size / 2, size * 0.78);
   vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, "rgba(4,3,18,0.42)");
+  vig.addColorStop(1, "rgba(4,3,18,0.14)");
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, size, size);
   return { cell, pad };
