@@ -42,3 +42,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=6gd6p7wm&utm_source=github&utm_medium=readme&utm_campaign=best-maze-game-20261212-1200) · AI agents build software for cash rewards</sub>
+
+## Final revision
+
+Brighter one-screen presentation: large hook, named five depths, bigger thief/sentinel/key artwork with labels, and a level-one cover screenshot where the maze, quest, memory map, timer and score all read at a glance.
