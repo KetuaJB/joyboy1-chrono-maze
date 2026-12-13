@@ -1,10 +1,10 @@
 :root {
   --ink: #e8e4d8;
-  --dim: #9a94a8;
+  --dim: #cfc9ee;
   --gold: #f2c14e;
   --teal: #37e0c8;
   --rose: #ff5d73;
-  --panel: rgba(24, 22, 44, 0.86);
+  --panel: rgba(52, 46, 110, 0.92);
   --edge: rgba(242, 193, 78, 0.28);
 }
 * { box-sizing: border-box; }
@@ -12,13 +12,13 @@ html, body { margin: 0; padding: 0; }
 body {
   min-height: 100vh;
   background:
-    radial-gradient(1100px 620px at 18% -10%, #2c2560 0%, transparent 60%),
-    radial-gradient(900px 560px at 105% 110%, #123a3f 0%, transparent 55%),
-    #0b0a1c;
+    radial-gradient(1100px 620px at 18% -10%, #5a4fb8 0%, transparent 60%),
+    radial-gradient(900px 560px at 105% 110%, #1c7a8a 0%, transparent 55%),
+    #241d5c;
   color: var(--ink);
   font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
-#stage { max-width: 1220px; margin: 0 auto; padding: 12px 20px 10px; }
+#stage { max-width: 1280px; margin: 0 auto; padding: 12px 20px 10px; }
 #masthead {
   display: flex; justify-content: space-between; align-items: center;
   gap: 16px; flex-wrap: wrap; margin-bottom: 10px;
@@ -41,7 +41,7 @@ body {
   border-radius: 50%; background: var(--gold); transform: translate(-50%, -50%);
 }
 h1 {
-  margin: 0; font-size: 34px; letter-spacing: 0.14em; line-height: 1;
+  margin: 0; font-size: 44px; letter-spacing: 0.14em; line-height: 1;
   font-family: Georgia, "Times New Roman", serif; font-weight: 700;
   background: linear-gradient(180deg, #ffe9a8, var(--gold) 55%, #b97f1e);
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -62,7 +62,7 @@ h1 {
 #playfield { display: flex; gap: 16px; align-items: flex-start; }
 #board-wrap { position: relative; flex: none; }
 #board {
-  display: block; width: min(69vh, 620px); height: auto; aspect-ratio: 1;
+  display: block; width: min(72vh, 660px); height: auto; aspect-ratio: 1;
   border-radius: 18px; border: 1px solid var(--edge);
   box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 0 6px rgba(20,18,44,.7), 0 0 44px rgba(55,224,200,.10);
   background: #14122e; cursor: pointer;
@@ -151,3 +151,8 @@ button:active { transform: translateY(1px); }
 #quest-danger.hot { color: var(--rose); font-weight: 700; }
 .dot.mine { background: radial-gradient(circle at 50% 50%, #fff 0 18%, var(--rose) 20% 55%, #5c1020 60%); box-shadow: 0 0 9px rgba(255,93,115,.85); }
 .dot.portal { background: conic-gradient(#c792ff, #37e0c8, #c792ff); box-shadow: 0 0 9px rgba(199,146,255,.85); }
+
+#hook { color: #ffe9a8 !important; font-weight: 800; font-size: 14.5px !important; letter-spacing: 0.06em; max-width: 560px !important; }
+.depths { font-size: 14px !important; color: #fff !important; }
+#quest { font-size: 14.5px; }
+#legend { font-size: 13.5px; }
